@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { FormInfo } from "@/lib/types";
 import { isTalentPoolForm } from "@/components/volunteer/talentPool";
 import { divisions, nameToSlug } from "@/data/volunteer-divisions";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 export { divisions, nameToSlug };
 
@@ -26,6 +27,8 @@ export function VolunteerRoles({ forms, loading = false, onApply }: VolunteerRol
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef);
 
   // Responsive cards per view
   useEffect(() => {
@@ -96,9 +99,9 @@ export function VolunteerRoles({ forms, loading = false, onApply }: VolunteerRol
   };
 
   return (
-    <section id="volunteer-roles" className="py-24 bg-muted/30 overflow-hidden">
+    <section ref={sectionRef} id="volunteer-roles" className="py-24 bg-muted/30 overflow-hidden">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
+        <div data-gsap="reveal" className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">
               🙌 Community Teams
@@ -138,6 +141,7 @@ export function VolunteerRoles({ forms, loading = false, onApply }: VolunteerRol
 
         {/* Carousel Container */}
         <div
+          data-gsap="reveal-group"
           className="relative select-none"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
@@ -160,6 +164,7 @@ export function VolunteerRoles({ forms, loading = false, onApply }: VolunteerRol
                 return (
                   <div
                     key={division.name}
+                    data-gsap="reveal-item"
                     className="shrink-0 px-3 w-full sm:w-1/2 lg:w-1/3"
                   >
                     <Card className="h-full flex flex-col justify-between group relative overflow-hidden border-border/60 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 bg-card/90 backdrop-blur-sm">

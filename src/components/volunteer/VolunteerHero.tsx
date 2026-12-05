@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useRef } from "react";
 import { HandHeart, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ImmichKioskBackground } from "@/components/ImmichKioskBackground";
 import { RotatingEventName } from "@/components/RotatingEventName";
 import { applyCtaMode } from "@/components/volunteer/talentPool";
+import { useHeroIntro } from "@/lib/use-gsap-reveal";
 
 interface VolunteerHeroProps {
   kioskUrl?: string;
@@ -19,11 +20,13 @@ export function VolunteerHero({
   totalCount,
   onApplyClick,
 }: VolunteerHeroProps) {
+  const heroRef = useRef<HTMLElement>(null);
+  useHeroIntro(heroRef);
   const ctaMode = applyCtaMode(openCount ?? 0, totalCount ?? 0);
   return (
-    <section className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
+    <section ref={heroRef} className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
       <div className="container mx-auto relative z-10 flex flex-col items-center text-center px-4 md:px-6">
-        <div className="animate-in fade-in slide-in-from-bottom-5 duration-700 ease-out">
+        <div data-gsap="hero-item">
           <Badge
             variant="outline"
             className="mb-6 py-1.5 px-4 text-sm backdrop-blur-sm bg-background/50 border-muted-foreground/20"
@@ -37,7 +40,7 @@ export function VolunteerHero({
           </Badge>
         </div>
 
-        <h1 className="min-h-20 sm:min-h-0 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-100 fill-mode-both text-foreground">
+        <h1 data-gsap="hero-item" className="min-h-20 sm:min-h-0 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 text-foreground">
           <span className="sr-only">Volunteer at AWS User Group Jakarta</span>
           <span aria-hidden="true">
             Volunteer at <span className="text-primary">AWS </span>
@@ -47,12 +50,12 @@ export function VolunteerHero({
           </span>
         </h1>
 
-        <p className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-10 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-200 fill-mode-both leading-relaxed">
+        <p data-gsap="hero-item" className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-10 leading-relaxed">
           Help deliver great AWS community events. Build event skills, meet
           fellow AWS enthusiasts, and make each event run smoothly.
         </p>
 
-        <div className="mb-8 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-200 fill-mode-both flex flex-col sm:flex-row gap-4 justify-center">
+        <div data-gsap="hero-item" className="mb-8 flex flex-col sm:flex-row gap-4 justify-center">
           {(ctaMode === "apply" || ctaMode === "pool") && (
             <Button
               size="lg"
@@ -79,7 +82,7 @@ export function VolunteerHero({
         </div>
 
         {!(openCount && openCount > 0) && (
-          <div className="flex items-center gap-2 text-muted-foreground animate-in fade-in slide-in-from-bottom-5 duration-700 delay-300 fill-mode-both">
+          <div data-gsap="hero-item" className="flex items-center gap-2 text-muted-foreground">
             <HandHeart className="h-5 w-5 text-primary" />
             <span className="text-sm font-medium">
               Subscribe below for Community Day and meetup volunteer updates

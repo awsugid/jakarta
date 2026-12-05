@@ -1,18 +1,22 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Calendar, Users, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ImmichKioskBackground } from "@/components/ImmichKioskBackground";
+import { useHeroIntro } from "@/lib/use-gsap-reveal";
 
 interface HeroProps {
   kioskUrl?: string;
 }
 
 export function Hero({ kioskUrl }: HeroProps) {
+  const heroRef = useRef<HTMLElement>(null);
+  useHeroIntro(heroRef);
+
   return (
-    <section className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
+    <section ref={heroRef} className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
       <div className="container mx-auto relative z-10 flex flex-col items-center text-center px-4 md:px-6">
-        <div className="animate-in fade-in slide-in-from-bottom-5 duration-700 ease-out">
+        <div data-gsap="hero-item">
           <Badge
             variant="outline"
             className="mb-6 py-1.5 px-4 text-sm backdrop-blur-sm bg-background/50 border-muted-foreground/20"
@@ -22,16 +26,16 @@ export function Hero({ kioskUrl }: HeroProps) {
           </Badge>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-100 fill-mode-both text-foreground">
+        <h1 data-gsap="hero-item" className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 text-foreground">
           AWS User Group <span className="text-primary">Jakarta</span>
         </h1>
 
-        <p className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-10 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-200 fill-mode-both leading-relaxed">
+        <p data-gsap="hero-item" className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-10 leading-relaxed">
           Join Indonesia's largest community of AWS builders. Learn, share, and
           connect with fellow developers, architects, and cloud enthusiasts.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-300 fill-mode-both w-full sm:w-auto">
+        <div data-gsap="hero-item" className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
           <Button
             asChild
             size="lg"

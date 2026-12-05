@@ -1,20 +1,26 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { PeopleList } from "@/components/people/PeopleList";
 import type { PersonItem } from "@/components/people/PeopleList";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 interface VolunteerSpotlightProps {
   people?: PersonItem[];
 }
 
 export function VolunteerSpotlight({ people = [] }: VolunteerSpotlightProps) {
-  if (!people || people.length === 0) {
+  const rootRef = useRef<HTMLElement>(null);
+  const hasPeople = !!people && people.length > 0;
+  // Hook must run before the early return; the dependency re-runs it if the section mounts later.
+  useScrollReveal(rootRef, { dependencies: [hasPeople] });
+
+  if (!hasPeople) {
     return null;
   }
 
   return (
-    <section className="relative py-20 bg-background overflow-hidden">
+    <section ref={rootRef} className="relative py-20 bg-background overflow-hidden">
       {/* Ambient background glows */}
       <div
         aria-hidden="true"
@@ -33,7 +39,7 @@ export function VolunteerSpotlight({ people = [] }: VolunteerSpotlightProps) {
 
       <div className="container max-w-5xl mx-auto px-4 md:px-6 relative z-10">
         {/* Section header */}
-        <div className="text-center space-y-4 mb-12 animate-in fade-in slide-in-from-bottom-5 duration-700">
+        <div data-gsap="reveal" className="text-center space-y-4 mb-12">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-400 text-xs font-semibold">
             <span className="relative flex h-1.5 w-1.5 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75" />

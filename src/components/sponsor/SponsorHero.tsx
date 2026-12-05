@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Handshake, Users, Calendar, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ImmichKioskBackground } from "@/components/ImmichKioskBackground";
+import { useHeroIntro } from "@/lib/use-gsap-reveal";
 
 const metrics = [
   { icon: Users, label: "Community Members", value: "4,000+" },
@@ -14,10 +15,13 @@ interface SponsorHeroProps {
 }
 
 export function SponsorHero({ kioskUrl }: SponsorHeroProps) {
+  const heroRef = useRef<HTMLElement>(null);
+  useHeroIntro(heroRef);
+
   return (
-    <section className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
+    <section ref={heroRef} className="relative overflow-hidden min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 bg-background">
       <div className="container mx-auto relative z-10 flex flex-col items-center text-center px-4 md:px-6">
-        <div className="animate-in fade-in slide-in-from-bottom-5 duration-700 ease-out">
+        <div data-gsap="hero-item">
           <Badge
             variant="outline"
             className="mb-6 py-1.5 px-4 text-sm backdrop-blur-sm bg-background/50 border-muted-foreground/20"
@@ -27,17 +31,17 @@ export function SponsorHero({ kioskUrl }: SponsorHeroProps) {
           </Badge>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-100 fill-mode-both text-foreground">
+        <h1 data-gsap="hero-item" className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 text-foreground">
           Sponsor & <span className="text-primary">Collaborate</span>
         </h1>
 
-        <p className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-12 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-200 fill-mode-both leading-relaxed">
+        <p data-gsap="hero-item" className="max-w-2xl text-lg sm:text-xl text-muted-foreground mb-12 leading-relaxed">
           AWS User Group Jakarta is always open for collaboration. Whether
           you're a company looking to reach cloud professionals or an individual
           wanting to contribute, there are many ways to partner with us.
         </p>
 
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-2xl animate-in fade-in slide-in-from-bottom-5 duration-700 delay-300 fill-mode-both">
+        <div data-gsap="hero-item" className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-2xl">
           {metrics.map((metric) => (
             <div
               key={metric.label}

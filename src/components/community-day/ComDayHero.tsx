@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Calendar, MapPin, Ticket, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImmichKioskBackground } from "@/components/ImmichKioskBackground";
+import { useHeroIntro } from "@/lib/use-gsap-reveal";
 
 interface TimeLeft {
   days: number;
@@ -18,6 +19,8 @@ export function ComDayHero({ kioskUrl }: ComDayHeroProps) {
   const targetDate = "2026-10-31T09:00:00+07:00";
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [isExpired, setIsExpired] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  useHeroIntro(heroRef);
 
   useEffect(() => {
     const calculateTimeLeft = () => {
@@ -41,7 +44,7 @@ export function ComDayHero({ kioskUrl }: ComDayHeroProps) {
   }, []);
 
   return (
-    <section id="overview" className="relative min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 overflow-hidden bg-background">
+    <section id="overview" ref={heroRef} className="relative min-h-[85vh] flex items-center justify-center pt-24 sm:pt-28 pb-16 px-4 overflow-hidden bg-background">
 
       {/* Immich Event Preview Background Carousel */}
       <ImmichKioskBackground kioskUrl={kioskUrl} albumId="0c7e9c9e-d2f4-423f-a9d6-4b3caa8bb0a5" />
@@ -54,7 +57,7 @@ export function ComDayHero({ kioskUrl }: ComDayHeroProps) {
       <div className="container max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
         
         {/* Left Column: Heading & CTAs */}
-        <div className="lg:col-span-7 text-center lg:text-left space-y-8 animate-in fade-in duration-700">
+        <div data-gsap="hero-item" className="lg:col-span-7 text-center lg:text-left space-y-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-400 text-sm font-semibold">
             <span className="w-2 h-2 rounded-full bg-orange-500 animate-ping" />
             🎟️ Registration Open — Get Your Tickets for Community Day
@@ -119,7 +122,7 @@ export function ComDayHero({ kioskUrl }: ComDayHeroProps) {
         </div>
 
         {/* Right Column: Countdown Box */}
-        <div className="lg:col-span-5 flex justify-center lg:justify-end animate-in fade-in duration-700 delay-200">
+        <div data-gsap="hero-item" className="lg:col-span-5 flex justify-center lg:justify-end">
           <div className="w-full max-w-sm bg-card/70 backdrop-blur-xl border border-border rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-6">
             <h3 className="text-muted-foreground text-sm font-semibold tracking-wider uppercase">
               Event Starts In

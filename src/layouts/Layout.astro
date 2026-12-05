@@ -83,6 +83,23 @@ const siteNav = navItems.map((item) => ({
 		/>
 		<link rel="manifest" href="/site.webmanifest" />
 		<meta name="generator" content={Astro.generator} />
+		<script is:inline>
+			// Gate for the [data-gsap] pre-hide in global.css. Islands below the fold hydrate lazily, so only
+			// bail out (reveal everything) when GSAP is still missing after 4s AND a pre-hidden element is on screen.
+			(function () {
+				var root = document.documentElement;
+				if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+				root.classList.add("gsap-ok");
+				setTimeout(function () {
+					if (window.__gsapLoaded) return;
+					var stuck = Array.prototype.some.call(document.querySelectorAll("[data-gsap]"), function (el) {
+						var r = el.getBoundingClientRect();
+						return r.bottom > 0 && r.top < window.innerHeight;
+					});
+					if (stuck) root.classList.add("gsap-failsafe");
+				}, 4000);
+			})();
+		</script>
 		<title>{title}</title>
 		<script
 			type="application/ld+json"

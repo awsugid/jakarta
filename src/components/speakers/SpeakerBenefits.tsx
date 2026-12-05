@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
   Presentation,
   Clock,
@@ -19,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { FormInfo } from "@/lib/types";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 // Customize each talk format below:
 // - `isOpen`: set to true when CFP is actively accepting submissions for this format
@@ -102,12 +103,17 @@ const talkFormats: TalkFormat[] = [
 ];
 
 export function SpeakerBenefits({ forms, onApply }: SpeakerBenefitsProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  // Cards are pre-hidden, so re-run when the rendered form list changes or new ones would stay invisible.
+  const formsKey = forms?.map((f) => f.slug).join("|") ?? "";
+  useScrollReveal(sectionRef, { dependencies: [formsKey] });
+
   // If we have backend forms, render dynamic cards
   if (forms && forms.length > 0) {
     return (
-      <section className="py-24 bg-muted/30">
+      <section ref={sectionRef} className="py-24 bg-muted/30">
         <div className="container mx-auto px-4 md:px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+          <div data-gsap="reveal" className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4 text-foreground lg:text-4xl">
               Open Talk Formats
             </h2>
@@ -117,7 +123,7 @@ export function SpeakerBenefits({ forms, onApply }: SpeakerBenefitsProps) {
             </p>
           </div>
 
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div data-gsap="reveal-group" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {forms.map((form) => {
               // Try to match with a hardcoded format for icon/duration/skills
               const matched = talkFormats.find(
@@ -125,84 +131,85 @@ export function SpeakerBenefits({ forms, onApply }: SpeakerBenefitsProps) {
               );
               const Icon = matched?.icon || Presentation;
               return (
-                <Card
-                  key={form.slug}
-                  className="group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
-                >
-                  <CardHeader className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      {matched && (
-                        <Badge
-                          variant="secondary"
-                          className="text-xs bg-secondary/80"
-                        >
-                          {matched.duration}
-                        </Badge>
-                      )}
-                    </div>
-                    <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
-                      {form.title}
-                    </CardTitle>
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {form.is_active ? (
-                        <Badge className="text-xs bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/10">
-                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                          Open Now
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="outline"
-                          className="text-xs text-muted-foreground border-muted-foreground/20"
-                        >
-                          <XCircle className="h-3 w-3 mr-1" />
-                          Closed
-                        </Badge>
-                      )}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {form.description ? (
-                      <CardDescription className="text-sm leading-relaxed text-muted-foreground">
-                        {form.description}
-                      </CardDescription>
-                    ) : matched ? (
-                      <CardDescription className="text-sm leading-relaxed text-muted-foreground">
-                        {matched.description}
-                      </CardDescription>
-                    ) : null}
-
-                    {matched && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">
-                          Skills You'll Showcase
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {matched.skills.map((skill) => (
-                            <span
-                              key={skill}
-                              className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md"
-                            >
-                              {skill}
-                            </span>
-                          ))}
+                <div key={form.slug} data-gsap="reveal-item" className="h-full">
+                  <Card
+                    className="h-full group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
+                  >
+                    <CardHeader className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                          <Icon className="h-6 w-6" />
                         </div>
+                        {matched && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-secondary/80"
+                          >
+                            {matched.duration}
+                          </Badge>
+                        )}
                       </div>
-                    )}
+                      <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
+                        {form.title}
+                      </CardTitle>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {form.is_active ? (
+                          <Badge className="text-xs bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/10">
+                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            Open Now
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="text-xs text-muted-foreground border-muted-foreground/20"
+                          >
+                            <XCircle className="h-3 w-3 mr-1" />
+                            Closed
+                          </Badge>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {form.description ? (
+                        <CardDescription className="text-sm leading-relaxed text-muted-foreground">
+                          {form.description}
+                        </CardDescription>
+                      ) : matched ? (
+                        <CardDescription className="text-sm leading-relaxed text-muted-foreground">
+                          {matched.description}
+                        </CardDescription>
+                      ) : null}
 
-                    {form.is_active && onApply && (
-                      <Button
-                        onClick={() => onApply(form.slug, form.title)}
-                        className="w-full mt-2"
-                        variant="default"
-                      >
-                        Apply for {form.title}
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
+                      {matched && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">
+                            Skills You'll Showcase
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {matched.skills.map((skill) => (
+                              <span
+                                key={skill}
+                                className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md"
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {form.is_active && onApply && (
+                        <Button
+                          onClick={() => onApply(form.slug, form.title)}
+                          className="w-full mt-2"
+                          variant="default"
+                        >
+                          Apply for {form.title}
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
               );
             })}
           </div>
@@ -213,9 +220,9 @@ export function SpeakerBenefits({ forms, onApply }: SpeakerBenefitsProps) {
 
   // Fallback: static hardcoded talk formats
   return (
-    <section className="py-24 bg-muted/30">
+    <section ref={sectionRef} className="py-24 bg-muted/30">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16">
+        <div data-gsap="reveal" className="text-center max-w-3xl mx-auto mb-16">
           <h2 className="text-3xl font-bold tracking-tight mb-4 text-foreground lg:text-4xl">
             Talk Formats We Offer
           </h2>
@@ -226,72 +233,73 @@ export function SpeakerBenefits({ forms, onApply }: SpeakerBenefitsProps) {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div data-gsap="reveal-group" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {talkFormats.map((format) => (
-            <Card
-              key={format.name}
-              className="group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
-            >
-              <CardHeader className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                    <format.icon className="h-6 w-6" />
+            <div key={format.name} data-gsap="reveal-item" className="h-full">
+              <Card
+                className="h-full group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
+              >
+                <CardHeader className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                      <format.icon className="h-6 w-6" />
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className="text-xs bg-secondary/80"
+                    >
+                      {format.duration}
+                    </Badge>
                   </div>
-                  <Badge
-                    variant="secondary"
-                    className="text-xs bg-secondary/80"
-                  >
-                    {format.duration}
-                  </Badge>
-                </div>
-                <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
-                  {format.name}
-                </CardTitle>
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Badge className="text-xs bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/10">
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                    Open Now
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <CardDescription className="text-sm leading-relaxed text-muted-foreground">
-                  {format.description}
-                </CardDescription>
-
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">
-                    Skills You'll Showcase
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {format.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                  <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
+                    {format.name}
+                  </CardTitle>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Badge className="text-xs bg-green-500/10 text-green-600 border border-green-500/20 hover:bg-green-500/10">
+                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                      Open Now
+                    </Badge>
                   </div>
-                </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <CardDescription className="text-sm leading-relaxed text-muted-foreground">
+                    {format.description}
+                  </CardDescription>
 
-                {onApply && (
-                  <Button
-                    onClick={() => {
-                      const slug = format.name
-                        .toLowerCase()
-                        .replace(/\s+/g, "-")
-                        .replace(/[/]/g, "-");
-                      onApply(slug, format.name);
-                    }}
-                    className="w-full mt-2"
-                    variant="default"
-                  >
-                    Apply for {format.name}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">
+                      Skills You'll Showcase
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {format.skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {onApply && (
+                    <Button
+                      onClick={() => {
+                        const slug = format.name
+                          .toLowerCase()
+                          .replace(/\s+/g, "-")
+                          .replace(/[/]/g, "-");
+                        onApply(slug, format.name);
+                      }}
+                      className="w-full mt-2"
+                      variant="default"
+                    >
+                      Apply for {format.name}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           ))}
         </div>
       </div>

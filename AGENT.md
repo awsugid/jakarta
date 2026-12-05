@@ -10,10 +10,11 @@ Event management and community portal for **AWS User Group Jakarta**. The site i
 
 | Concern               | Tool / Version                                                                  |
 | --------------------- | ------------------------------------------------------------------------------- |
-| Framework             | Astro `^6.1.4` (static output)                                                  |
+| Framework             | Astro `^7.2.2` (static output)                                                  |
 | UI runtime            | React `^19.2.3` + `react-dom` (via `@astrojs/react`)                            |
 | Content               | `@astrojs/mdx` + `astro:content` collections (Zod validated)                    |
 | Styling               | Tailwind CSS v4 (`tailwindcss@^4.1.18` + `@tailwindcss/vite`) + `tw-animate-css`|
+| Animation             | `gsap` + `@gsap/react` (entrance/scroll); import only from `@/lib/gsap`        |
 | Design system         | shadcn/ui (style `default`, baseColor `slate`) + Radix primitives               |
 | Icons                 | `lucide-react`                                                                  |
 | Charts                | `recharts@2.15.4`                                                               |
@@ -24,7 +25,7 @@ Event management and community portal for **AWS User Group Jakarta**. The site i
 | Email backend         | BillionMail (`mail.awscommunity.id`)                                            |
 | Analytics             | Google Analytics via `PUBLIC_GA_MEASUREMENT_ID`                                 |
 
-> Node.js **>= 22.12** is required by Astro 6. This machine's default `node` is v21, which will fail. Always `nvm use 22` before `bun run build` or `bunx astro check`.
+> Node.js **>= 22.12** is required by Astro 7. This machine's default `node` is v21, which will fail. Always `nvm use 22` before `bun run build` or `bunx astro check`.
 
 ## 3. Directory Layout
 
@@ -113,7 +114,11 @@ BILLIONMAIL_VOLUNTEERS_GROUP_ID=1
 - Use token classes (`bg-background`, `text-foreground`, `text-primary`, `border-border`, etc.). Avoid raw hex values.
 - Dark mode is default — `<html class="dark">` is hard-coded in `Layout.astro`. Components must look correct on dark backgrounds first.
 - Combine classes with `cn()` from `@/lib/utils`.
-- Animations: use `tw-animate-css` utilities (`animate-in fade-in slide-in-from-bottom-5 duration-700`). Match the cadence used in existing hero sections.
+- Animations: **GSAP is the standard for entrance and scroll animation**; `tw-animate-css` remains only for Radix `data-[state=*]` animations and spinners/loaders.
+  - Always `import { gsap, ScrollTrigger, useGSAP, MOTION_OK } from "@/lib/gsap"`, never from `gsap` directly.
+  - React islands: mark markup with `data-gsap="hero-item"` (plays on mount) or `data-gsap="reveal"` / `reveal-group` + `reveal-item` (scroll reveal), then call `useHeroIntro(ref)` / `useScrollReveal(ref)` from `src/lib/use-gsap-reveal.ts`.
+  - Static Astro pages/components: same `data-gsap` attributes plus a `<script>` calling `initStaticReveal()` from `@/lib/gsap-static`.
+  - Reduced motion is handled centrally (`MOTION_OK` via `gsap.matchMedia`; CSS only pre-hides `[data-gsap]` when motion is allowed). Never put `data-gsap` on elements that must be visible without GSAP running, and gate custom tweens with `MOTION_OK`.
 
 ### Mobile-First
 - Start at 360–414 px. Progressively enhance with `sm:`, `md:`, `lg:`, `xl:`.
@@ -161,7 +166,7 @@ When uncertain:
 
 ## 9. Known Pitfalls
 
-- Default `node` is v21 on this machine → Astro 6 refuses to build. Always `nvm use 22` first.
+- Default `node` is v21 on this machine → Astro 7 refuses to build. Always `nvm use 22` first.
 - `functions/api/subscribe.ts` uses `PagesFunction<Env>` which isn't typed globally. Pre-existing `tsc` errors exist for that file; ignore unless you add `@cloudflare/workers-types`.
 - `components.json` still references `tailwind.config.mjs` that doesn't exist. Tailwind v4 inline config in `global.css` is authoritative.
 - `bun.lock` and `package-lock.json` both exist. Bun is canonical; avoid running `npm install` which will overwrite the lockfile.

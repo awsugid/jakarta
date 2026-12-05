@@ -18,7 +18,8 @@
 - Color tokens are OKLCH and exposed as CSS variables (`--background`, `--foreground`, `--primary`, etc.); use token utilities like `bg-background`, `text-foreground`, `text-primary` — avoid raw hex.
 - Dark mode is default via `<html class="dark">` in `src/layouts/Layout.astro`, enabled through the `@custom-variant dark (&:is(.dark *))` custom variant.
 - Use `cn()` from `@/lib/utils` for combining Tailwind classes with variants; built on `clsx` + `tailwind-merge`.
-- Animation utilities come from `tw-animate-css`; use `animate-in fade-in slide-in-from-bottom-5` etc. consistently with existing hero components.
+- GSAP is the standard for entrance/scroll animation: import from `@/lib/gsap` (`gsap`, `ScrollTrigger`, `useGSAP`, `MOTION_OK`); use `data-gsap` attributes (`hero-item`, `reveal`, `reveal-group`/`reveal-item`) with `useHeroIntro`/`useScrollReveal` (`src/lib/use-gsap-reveal.ts`) in React islands, or `initStaticReveal` (`src/lib/gsap-static.ts`) in Astro `<script>`s. Reduced motion is handled centrally via `MOTION_OK`.
+- `tw-animate-css` stays only for Radix `data-[state=*]` animations and spinners/loaders, not for hero/section entrances.
 
 ## Mobile-First Design
 - Required across all pages. Design at 360–414 px first, then add `sm:`, `md:`, `lg:`, `xl:` overrides.

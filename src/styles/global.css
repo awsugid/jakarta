@@ -152,6 +152,30 @@
   }
 }
 
+/*
+ * GSAP pre-hide: SSR markup paints before hydration, so hide targets until src/lib/use-gsap-reveal.ts
+ * animates them in. Needs `gsap-ok` on <html> (set by the inline script in Layout.astro only when JS runs
+ * and motion is allowed) so no-JS and reduced-motion users never get invisible content; `gsap-failsafe`
+ * is added if GSAP never loads. Kept unlayered on purpose to beat utility classes before GSAP's inline styles do.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html.gsap-ok:not(.gsap-failsafe) [data-gsap="hero-item"],
+  html.gsap-ok:not(.gsap-failsafe) [data-gsap="reveal"],
+  html.gsap-ok:not(.gsap-failsafe) [data-gsap="reveal-item"] {
+    opacity: 0;
+  }
+}
+
+/* tw-animate-css entrance/exit classes (incl. data-[state=*]: variants) collapse to their end state. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-in"],
+  [class*="animate-out"] {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @keyframes shimmer {
   100% {
     transform: translateX(100%);

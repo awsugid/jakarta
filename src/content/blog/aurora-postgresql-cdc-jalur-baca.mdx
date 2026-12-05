@@ -1,0 +1,25 @@
+---
+title: "Data CDC belum terlihat di Aurora PostgreSQL? Bandingkan writer dan sesi baca aplikasi"
+pubDate: 2026-12-05
+description: "Panduan diagnosis dengan satu kunci dan dua jalur baca untuk membedakan antrean CDC, commit di target, dan keterlambatan pembacaan."
+author: "David Zollo"
+tags: ["aws", "aurora", "postgresql", "cdc"]
+---
+
+Job CDC terlihat sehat, tetapi aplikasi masih menampilkan status pesanan lama. Sebelum menaikkan paralelisme atau me-restart job, cari tahu apakah perubahan belum terlihat di writer Aurora atau sudah ada di writer tetapi belum terlihat melalui jalur baca aplikasi. Kedua gejala itu terlihat sama bagi pengguna, tetapi tindak lanjutnya berbeda.
+
+## Catat satu kunci dan nilai yang diharapkan
+
+Gunakan kunci yang dilaporkan dan nilai yang benar-benar sudah di-commit di sumber. Catat waktu pengamatan dan, jika tersedia, versi perubahan dari sumber. Mulai dengan query hanya-baca. Kalau perlu membuat perubahan terkontrol untuk mengulang gejalanya, lakukan di staging.
+
+1. **Baca dari endpoint writer Aurora.** Buka sesi baru dan cari baris dengan kunci yang sama. Jangan sekadar memeriksa jumlah baris. Pastikan nilai baru benar-benar terlihat menggunakan query yang tidak membaca cache.
+2. **Baca melalui jalur yang dipakai aplikasi.** Ulangi query dengan kunci yang sama. Catat endpoint dan, jika dapat diidentifikasi, instance yang melayani sesi tersebut. [Reader endpoint Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Endpoints.Reader.html) membagi koneksi, bukan setiap query. Satu koneksi baru yang melihat data terbaru tidak membuktikan bahwa koneksi lama di pool melihat hal yang sama.
+3. **Bandingkan hasil sebelum mengubah job.** Jika writer sudah melihat nilai baru tetapi sesi aplikasi belum, periksa replika yang melayani sesi, transaksi dengan snapshot lama, serta cache aplikasi. Cocokkan waktu keluhan dengan [metrik `AuroraReplicaLag` per instance](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.AuroraMonitoring.Metrics.html). Metrik membantu menguji dugaan; hasil query pada kunci yang sama adalah bukti visibilitas pada masing-masing jalur.
+
+## Kalau writer belum melihat nilai baru
+
+Periksa apakah perubahan masuk ke pipeline, apakah penulisan sink tertahan, dan apakah transaksi tujuan sudah di-commit. Untuk pipeline Apache SeaTunnel 3.1.0 yang memakai Zeta, [StainTrace](https://seatunnel.apache.org/blog/staintrace-row-trace-what-it-proves/) dapat menunjukkan waktu antrean pada record yang tersampel melalui `QUEUE_IN` dan `QUEUE_OUT`. Bandingkan sampel dari tahap dan topologi yang sama. `SINK_WRITE_DONE` hanya menunjukkan bahwa pemanggilan writer sudah kembali; event itu tidak membuktikan commit, visibilitas di Aurora, atau bahwa sampel tersebut adalah pesanan yang sedang diselidiki.
+
+Simpan hasil pemeriksaan dalam satu catatan: waktu, kunci, nilai yang diharapkan, nilai dari writer, nilai dari jalur aplikasi, dan instance yang melayani pembacaan jika diketahui. Dengan bukti itu, tim bisa menentukan apakah perlu memeriksa penulisan pipeline atau jalur baca tanpa menebak dari status job.
+
+_Catatan: Ini panduan diagnosis, bukan benchmark atau hasil pengujian pada klaster Aurora. Artikel disiapkan dengan bantuan AI dan merujuk pada dokumentasi AWS serta walkthrough Apache SeaTunnel di atas._

@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useRef } from "react";
 import { ExternalLink, Sparkles, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 export type SponsorTierType =
   | "venue"
@@ -159,6 +160,11 @@ export function SponsorGrid({
   subtitle = "Supported by organizations empowering the developer community.",
   showBecomeSponsorCta = false,
 }: SponsorGridProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  // Sponsors load async and swap in after mount; re-run so late items are never left pre-hidden.
+  const sponsorsKey = (sponsors || []).map((s) => `${s.tier}:${s.name}`).join("|");
+  useScrollReveal(sectionRef, { dependencies: [sponsorsKey, showBecomeSponsorCta] });
+
   const knownTiers = new Set(DEFAULT_TIER_ORDER);
   const extraTiers = Array.from(
     new Set((sponsors || []).map((s) => s.tier.toLowerCase()).filter((t) => !knownTiers.has(t)))
@@ -183,6 +189,7 @@ export function SponsorGrid({
 
   return (
     <section
+      ref={sectionRef}
       id={id}
       className="scroll-mt-24 py-20 px-4 bg-background border-b border-border relative overflow-hidden"
     >
@@ -193,7 +200,7 @@ export function SponsorGrid({
 
       <div className="container max-w-5xl mx-auto space-y-12 relative z-10">
         {/* Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
+        <div data-gsap="reveal" className="text-center space-y-3 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-orange-500/30 bg-orange-500/10 text-orange-400 text-xs font-semibold tracking-wide uppercase">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Partners & Sponsors</span>
@@ -214,53 +221,54 @@ export function SponsorGrid({
           {groupedSponsors.map(({ tier, meta, items }) => (
             <div key={tier} className="space-y-4">
               {/* Clean Tier Title */}
-              <div className="text-center">
+              <div data-gsap="reveal" className="text-center">
                 <span className="text-xs font-bold uppercase tracking-wider text-orange-400 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20">
                   {getTierTitle(tier, items.length)}
                 </span>
               </div>
 
               {/* Logos Grid */}
-              <div className={items.length === 1 ? getSingleGridClass(tier) : meta.gridClass}>
+              <div data-gsap="reveal-group" className={items.length === 1 ? getSingleGridClass(tier) : meta.gridClass}>
                 {items.map((sponsor, idx) => {
                   const isLink = Boolean(sponsor.url);
                   const CardElement = isLink ? "a" : "div";
 
                   return (
-                    <CardElement
-                      key={idx}
-                      {...(isLink
-                        ? {
-                            href: sponsor.url,
-                            target: "_blank",
-                            rel: "noopener noreferrer",
-                          }
-                        : {})}
-                      className={`group rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-orange-500/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center justify-center ${meta.cardClass}`}
-                    >
-                      {/* Logo Container */}
-                      <div
-                        className={`w-full ${meta.containerHeight} bg-white rounded-xl p-3 flex items-center justify-center shadow-xs`}
+                    <div key={idx} data-gsap="reveal-item" className="h-full">
+                      <CardElement
+                        {...(isLink
+                          ? {
+                              href: sponsor.url,
+                              target: "_blank",
+                              rel: "noopener noreferrer",
+                            }
+                          : {})}
+                        className={`h-full group rounded-2xl border border-border/80 bg-card/60 hover:bg-card/90 hover:border-orange-500/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center justify-center ${meta.cardClass}`}
                       >
-                        <img
-                          src={sponsor.logo}
-                          alt={sponsor.name}
-                          className={`w-auto max-w-full ${meta.logoHeight} object-contain transition-transform duration-200 group-hover:scale-105`}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                        />
-                      </div>
+                        {/* Logo Container */}
+                        <div
+                          className={`w-full ${meta.containerHeight} bg-white rounded-xl p-3 flex items-center justify-center shadow-xs`}
+                        >
+                          <img
+                            src={sponsor.logo}
+                            alt={sponsor.name}
+                            className={`w-auto max-w-full ${meta.logoHeight} object-contain transition-transform duration-200 group-hover:scale-105`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
 
-                      {/* Sponsor Name & External Link */}
-                      <div className="mt-3 flex items-center gap-1.5 text-center">
-                        <span className="text-sm font-semibold text-foreground group-hover:text-orange-400 transition-colors">
-                          {sponsor.name}
-                        </span>
-                        {isLink && (
-                          <ExternalLink className="h-3 w-3 text-muted-foreground group-hover:text-orange-400 transition-colors" />
-                        )}
-                      </div>
-                    </CardElement>
+                        {/* Sponsor Name & External Link */}
+                        <div className="mt-3 flex items-center gap-1.5 text-center">
+                          <span className="text-sm font-semibold text-foreground group-hover:text-orange-400 transition-colors">
+                            {sponsor.name}
+                          </span>
+                          {isLink && (
+                            <ExternalLink className="h-3 w-3 text-muted-foreground group-hover:text-orange-400 transition-colors" />
+                          )}
+                        </div>
+                      </CardElement>
+                    </div>
                   );
                 })}
               </div>
@@ -270,7 +278,7 @@ export function SponsorGrid({
 
         {/* Action Link to Sponsor Page */}
         {showBecomeSponsorCta && (
-          <div className="text-center pt-2">
+          <div data-gsap="reveal" className="text-center pt-2">
             <Button
               asChild
               variant="outline"

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Building, Coffee, Gift, Wallet, Mic2, Share2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 const tiers = [
     {
@@ -49,10 +50,13 @@ const tiers = [
 ];
 
 export function SponsorTiers() {
+    const sectionRef = useRef<HTMLElement>(null);
+    useScrollReveal(sectionRef);
+
     return (
-        <section className="py-24 bg-muted/30">
+        <section ref={sectionRef} className="py-24 bg-muted/30">
             <div className="container mx-auto px-4 md:px-6">
-                <div className="text-center max-w-3xl mx-auto mb-16">
+                <div data-gsap="reveal" className="text-center max-w-3xl mx-auto mb-16">
                     <h2 className="text-3xl font-bold tracking-tight mb-4 text-foreground lg:text-4xl">
                         Collaboration Opportunities
                     </h2>
@@ -62,43 +66,44 @@ export function SponsorTiers() {
                     </p>
                 </div>
 
-                <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                <div data-gsap="reveal-group" className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                     {tiers.map((tier) => (
-                        <Card
-                            key={tier.name}
-                            className="group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
-                        >
-                            <CardHeader className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                                        <tier.icon className="h-6 w-6" />
+                        <div key={tier.name} data-gsap="reveal-item" className="h-full">
+                            <Card
+                                className="h-full group relative overflow-hidden border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
+                            >
+                                <CardHeader className="space-y-4">
+                                    <div className="flex items-center justify-between">
+                                        <div className="p-2.5 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                                            <tier.icon className="h-6 w-6" />
+                                        </div>
+                                        {tier.badge && (
+                                            <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-xs">
+                                                {tier.badge}
+                                            </Badge>
+                                        )}
                                     </div>
-                                    {tier.badge && (
-                                        <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-xs">
-                                            {tier.badge}
-                                        </Badge>
-                                    )}
-                                </div>
-                                <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
-                                    {tier.name}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <CardDescription className="text-sm leading-relaxed text-muted-foreground">
-                                    {tier.description}
-                                </CardDescription>
-                                <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">What You Get</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {tier.benefits.map((benefit) => (
-                                            <span key={benefit} className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md">
-                                                {benefit}
-                                            </span>
-                                        ))}
+                                    <CardTitle className="text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors duration-200">
+                                        {tier.name}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <CardDescription className="text-sm leading-relaxed text-muted-foreground">
+                                        {tier.description}
+                                    </CardDescription>
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">What You Get</p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {tier.benefits.map((benefit) => (
+                                                <span key={benefit} className="text-xs text-primary/80 bg-primary/5 px-2 py-0.5 rounded-md">
+                                                    {benefit}
+                                                </span>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                                </CardContent>
+                            </Card>
+                        </div>
                     ))}
                 </div>
             </div>

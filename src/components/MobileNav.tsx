@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   Menu,
@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useAuth, AuthProvider } from "@/components/auth/AuthProvider";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
@@ -48,23 +49,91 @@ export function MobileNav({ items }: MobileNavProps) {
 }
 
 function MobileNavInner({ items }: MobileNavProps) {
-  const [open, setOpen] = useState(false);
+  // Stays true until the exit tween finishes, so the drawer can animate out before unmounting.
+  const [mounted, setMounted] = useState(false);
   const [currentPath, setCurrentPath] = useState("");
   const { isSignedIn, user, isAdmin, signOut } = useAuth();
 
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const motionOk = useRef(false);
+  const closing = useRef(false);
+
+  // Long-lived context: exit tweens created in handlers are reverted with the component.
+  const { contextSafe } = useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_OK, () => {
+      motionOk.current = true;
+      return () => {
+        motionOk.current = false;
+      };
+    });
+    return () => mm.revert();
+  });
+
+  useGSAP(
+    () => {
+      if (!mounted || !motionOk.current) return;
+      gsap.fromTo(backdropRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "power1.out" });
+      // Clearing the transform matters: a transformed fixed panel becomes the containing block for fixed descendants.
+      gsap.fromTo(
+        panelRef.current,
+        { xPercent: 100 },
+        { xPercent: 0, duration: 0.4, ease: "power3.out", clearProps: "transform" },
+      );
+    },
+    { dependencies: [mounted] },
+  );
+
+  const requestClose = contextSafe(() => {
+    if (closing.current) return;
+    if (!motionOk.current || !backdropRef.current || !panelRef.current) {
+      setMounted(false);
+      return;
     }
-  }, [open]);
+    closing.current = true;
+    gsap.to(backdropRef.current, { autoAlpha: 0, duration: 0.25, ease: "power1.in", overwrite: true });
+    gsap.to(panelRef.current, {
+      xPercent: 100,
+      duration: 0.3,
+      ease: "power2.in",
+      overwrite: true,
+      onComplete: () => {
+        closing.current = false;
+        setMounted(false);
+      },
+    });
+  });
+
+  // Handlers registered once need the latest contextSafe wrapper.
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
+
+  useEffect(() => {
+    if (!mounted) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") requestCloseRef.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus({ preventScroll: true });
+    };
+  }, [mounted]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setCurrentPath(window.location.pathname);
     }
-  }, [open]);
+  }, [mounted]);
 
   const initials = user
     ? (user.name || user.email || "US")
@@ -81,25 +150,32 @@ function MobileNavInner({ items }: MobileNavProps) {
       <Button
         variant="outline"
         size="icon"
-        onClick={() => setOpen(true)}
+        ref={triggerRef}
+        onClick={() => setMounted(true)}
         aria-label="Open menu"
+        aria-expanded={mounted}
         className="relative z-50 h-9 px-3 gap-2 rounded-xl bg-card/80 backdrop-blur-md border-border/80 text-foreground hover:bg-muted font-bold text-xs shadow-xs cursor-pointer"
       >
         <Menu className="h-4 w-4 text-primary" />
       </Button>
 
-      {open &&
+      {mounted &&
         createPortal(
           <>
-            {/* Backdrop Overlay with fade-in */}
+            {/* Backdrop overlay, faded by GSAP */}
             <div
-              className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm transition-opacity duration-300 animate-in fade-in"
-              onClick={() => setOpen(false)}
+              ref={backdropRef}
+              className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm"
+              onClick={requestClose}
             />
 
-            {/* Slide-out Sidebar Panel */}
+            {/* Slide-out sidebar panel, driven by GSAP */}
             <div
-              className="fixed right-0 top-0 bottom-0 z-[101] w-[320px] sm:w-[360px] bg-background/95 backdrop-blur-xl border-l border-border/60 p-6 flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-300 overflow-hidden"
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              className="fixed right-0 top-0 bottom-0 z-[101] w-[320px] sm:w-[360px] bg-background/95 backdrop-blur-xl border-l border-border/60 p-6 flex flex-col justify-between shadow-2xl overflow-hidden"
             >
               <div className="overflow-y-auto max-h-[85vh] pr-1 space-y-6">
                 {/* Header inside Menu */}
@@ -117,7 +193,8 @@ function MobileNavInner({ items }: MobileNavProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setOpen(false)}
+                    ref={closeButtonRef}
+                    onClick={requestClose}
                     aria-label="Close menu"
                     className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                   >
@@ -159,7 +236,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                       <a
                         key={item.href}
                         href={item.href}
-                        onClick={() => setOpen(false)}
+                        onClick={requestClose}
                         className={`min-h-[48px] px-3.5 py-2.5 rounded-xl border text-sm font-bold tracking-tight transition-all flex items-center justify-between active:scale-[0.98] ${
                           isComday
                             ? "border-orange-500/40 bg-gradient-to-r from-orange-500/15 via-orange-500/5 to-transparent text-orange-400 shadow-sm"
@@ -204,7 +281,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                     <a
                       href="/profile"
                       className="h-10 px-3 rounded-xl border border-border/40 bg-card/30 text-xs font-semibold text-foreground/90 hover:text-primary hover:bg-card transition-all flex items-center gap-2.5"
-                      onClick={() => setOpen(false)}
+                      onClick={requestClose}
                     >
                       <User className="h-4 w-4 text-muted-foreground" />
                       <span>My Profile</span>
@@ -212,7 +289,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                     <a
                       href="/applications"
                       className="h-10 px-3 rounded-xl border border-border/40 bg-card/30 text-xs font-semibold text-foreground/90 hover:text-primary hover:bg-card transition-all flex items-center gap-2.5"
-                      onClick={() => setOpen(false)}
+                      onClick={requestClose}
                     >
                       <FileText className="h-4 w-4 text-muted-foreground" />
                       <span>My Applications</span>
@@ -220,7 +297,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                     <a
                       href="/orders"
                       className="h-10 px-3 rounded-xl border border-border/40 bg-card/30 text-xs font-semibold text-foreground/90 hover:text-primary hover:bg-card transition-all flex items-center gap-2.5"
-                      onClick={() => setOpen(false)}
+                      onClick={requestClose}
                     >
                       <Ticket className="h-4 w-4 text-muted-foreground" />
                       <span>My Event Orders</span>
@@ -229,7 +306,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                       <a
                         href="/admin"
                         className="h-10 px-3 rounded-xl border border-primary/30 bg-primary/5 text-xs font-semibold text-primary hover:bg-primary/10 transition-all flex items-center gap-2.5"
-                        onClick={() => setOpen(false)}
+                        onClick={requestClose}
                       >
                         <Shield className="h-4 w-4" />
                         <span>Admin Dashboard</span>
@@ -237,7 +314,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                     )}
                     <button
                       onClick={() => {
-                        setOpen(false);
+                        requestClose();
                         if ((window as any).formbricks) {
                           (window as any).formbricks.track("submit-bug");
                         }
@@ -250,7 +327,7 @@ function MobileNavInner({ items }: MobileNavProps) {
                     <button
                       onClick={() => {
                         signOut();
-                        setOpen(false);
+                        requestClose();
                       }}
                       className="h-10 px-3 rounded-xl border border-destructive/20 bg-destructive/5 text-xs font-semibold text-destructive hover:bg-destructive/10 transition-all flex items-center gap-2.5 cursor-pointer text-left w-full mt-1"
                     >

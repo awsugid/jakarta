@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import {
   Card,
@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useScrollReveal } from "@/lib/use-gsap-reveal";
 
 interface Event {
   id: string;
@@ -30,8 +31,15 @@ interface EventListProps {
 }
 
 export function EventList({ events, hideHeader = false }: EventListProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useScrollReveal(rootRef);
+
   return (
-    <section className={hideHeader ? "" : "py-24 bg-muted/30"} id="events">
+    <section
+      ref={rootRef}
+      className={hideHeader ? "" : "py-24 bg-muted/30"}
+      id="events"
+    >
       <div
         className={
           hideHeader
@@ -40,7 +48,10 @@ export function EventList({ events, hideHeader = false }: EventListProps) {
         }
       >
         {!hideHeader && (
-          <div className="flex flex-col items-center justify-between gap-4 md:flex-row mb-12">
+          <div
+            data-gsap="reveal"
+            className="flex flex-col items-center justify-between gap-4 md:flex-row mb-12"
+          >
             <div className="text-center md:text-left">
               <h2 className="text-3xl font-bold tracking-tight lg:text-4xl text-foreground">
                 Upcoming Events
@@ -66,9 +77,10 @@ export function EventList({ events, hideHeader = false }: EventListProps) {
           {events.map((event) => {
             const isPast = new Date(event.data.date) < new Date();
             return (
+              // Reveal targets a plain wrapper: the card's transition-all would lag GSAP's per-frame transform/opacity writes.
+              <div key={event.id} data-gsap="reveal" className="h-full">
               <Card
-                key={event.id}
-                className="group relative flex flex-col justify-between border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
+                className="group relative h-full flex flex-col justify-between border-border/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20 bg-card"
               >
                 {event.data.image ? (
                   <div className="aspect-video w-full overflow-hidden rounded-t-xl">
@@ -130,6 +142,7 @@ export function EventList({ events, hideHeader = false }: EventListProps) {
                   </CardFooter>
                 )}
               </Card>
+              </div>
             );
           })}
         </div>
